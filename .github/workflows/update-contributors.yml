@@ -9,6 +9,8 @@ on:
 jobs:
   update-contributors:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # Required to push changes to the repository
     
     steps:
       - name: Checkout maintenance repo
