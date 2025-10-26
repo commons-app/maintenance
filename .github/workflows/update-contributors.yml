@@ -1,0 +1,89 @@
+name: Update Contributors
+
+on:
+  schedule:
+    # Run on the 1st of every month at 00:00 UTC
+    - cron: '0 0 1 * *'
+  workflow_dispatch: # Allow manual triggering
+
+jobs:
+  update-contributors:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout maintenance repo
+        uses: actions/checkout@v4
+        with:
+          path: maintenance
+      
+      - name: Checkout apps-android-commons repo
+        uses: actions/checkout@v4
+        with:
+          repository: commons-app/apps-android-commons
+          token: ${{ secrets.PAT_TOKEN }}
+          path: apps-android-commons
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      
+      - name: Generate contributors table
+        id: generate
+        run: |
+          cd maintenance
+          python populate_contributors.py > /tmp/contributors_table.txt
+          echo "Generated contributors table"
+          cat /tmp/contributors_table.txt
+      
+      - name: Update README with new contributors
+        run: |
+          cd apps-android-commons
+          
+          # Read the current README
+          README_FILE="README.md"
+          
+          # Create a Python script to update the README
+          cat > /tmp/update_readme.py << 'PYTHON_SCRIPT'
+          import re
+          import sys
+          
+          # Read the contributors table
+          with open('/tmp/contributors_table.txt', 'r') as f:
+              new_table = f.read().strip()
+          
+          # Read the README
+          with open('README.md', 'r') as f:
+              readme_content = f.read()
+          
+          # Find the Contributors section and replace it
+          # Pattern: Find everything between "## Contributors ##" and ".. and [many more]"
+          pattern = r'(## Contributors ##\s+Thank you all for your work!\s+)(.*?)(\s+\.\. and \[many more\])'
+          
+          replacement = r'\1' + new_table + r'\3'
+          
+          updated_content = re.sub(pattern, replacement, readme_content, flags=re.DOTALL)
+          
+          # Write the updated README
+          with open('README.md', 'w') as f:
+              f.write(updated_content)
+          
+          print("README updated successfully")
+          PYTHON_SCRIPT
+          
+          python /tmp/update_readme.py
+      
+      - name: Commit and push changes
+        run: |
+          cd apps-android-commons
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          
+          if git diff --quiet; then
+            echo "No changes to commit"
+          else
+            git add README.md
+            git commit -m "Update contributors list"
+            git push
+            echo "Changes pushed successfully"
+          fi
