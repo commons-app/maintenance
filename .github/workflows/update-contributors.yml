@@ -31,6 +31,7 @@ jobs:
       - name: Generate contributors table
         id: generate
         run: |
+          set -e
           cd maintenance
           python populate_contributors.py > /tmp/contributors_table.txt
           echo "Generated contributors table"
@@ -38,40 +39,8 @@ jobs:
       
       - name: Update README with new contributors
         run: |
-          cd apps-android-commons
-          
-          # Read the current README
-          README_FILE="README.md"
-          
-          # Create a Python script to update the README
-          cat > /tmp/update_readme.py << 'PYTHON_SCRIPT'
-          import re
-          import sys
-          
-          # Read the contributors table
-          with open('/tmp/contributors_table.txt', 'r') as f:
-              new_table = f.read().strip()
-          
-          # Read the README
-          with open('README.md', 'r') as f:
-              readme_content = f.read()
-          
-          # Find the Contributors section and replace it
-          # Pattern: Find everything between "## Contributors ##" and ".. and [many more]"
-          pattern = r'(## Contributors ##\s+Thank you all for your work!\s+)(.*?)(\s+\.\. and \[many more\])'
-          
-          replacement = r'\1' + new_table + r'\3'
-          
-          updated_content = re.sub(pattern, replacement, readme_content, flags=re.DOTALL)
-          
-          # Write the updated README
-          with open('README.md', 'w') as f:
-              f.write(updated_content)
-          
-          print("README updated successfully")
-          PYTHON_SCRIPT
-          
-          python /tmp/update_readme.py
+          set -e
+          python maintenance/update_readme.py /tmp/contributors_table.txt apps-android-commons/README.md
       
       - name: Commit and push changes
         run: |
