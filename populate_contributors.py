@@ -1,8 +1,9 @@
 import json
-import urllib2
+import urllib.request
 
 GITHUB_GET_CONTRIBUTORS_API = "https://api.github.com/repos/commons-app/apps-android-commons/contributors"
-response = urllib2.urlopen(GITHUB_GET_CONTRIBUTORS_API).read()
+req = urllib.request.Request(GITHUB_GET_CONTRIBUTORS_API, headers={'User-Agent': 'Mozilla/5.0'})
+response = urllib.request.urlopen(req).read()
 response_json = json.loads(response)
 
 # Replace the API call above with the two lines below if your Python is blocked from using the Internet.

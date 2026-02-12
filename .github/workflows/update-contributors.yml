@@ -1,0 +1,60 @@
+name: Update Contributors
+
+on:
+  schedule:
+    # Run on the 1st of every month at 00:00 UTC
+    - cron: '0 0 1 * *'
+  workflow_dispatch: # Allow manual triggering
+
+jobs:
+  update-contributors:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # Required to push changes to the repository
+    
+    steps:
+      - name: Checkout maintenance repo
+        uses: actions/checkout@v4
+        with:
+          path: maintenance
+      
+      - name: Checkout apps-android-commons repo
+        uses: actions/checkout@v4
+        with:
+          repository: commons-app/apps-android-commons
+          token: ${{ secrets.PAT_TOKEN }}
+          path: apps-android-commons
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      
+      - name: Generate contributors table
+        id: generate
+        run: |
+          set -e
+          cd maintenance
+          python populate_contributors.py > /tmp/contributors_table.txt
+          echo "Generated contributors table"
+          cat /tmp/contributors_table.txt
+      
+      - name: Update README with new contributors
+        run: |
+          set -e
+          python maintenance/update_readme.py /tmp/contributors_table.txt apps-android-commons/README.md
+      
+      - name: Commit and push changes
+        run: |
+          cd apps-android-commons
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          
+          if git diff --quiet; then
+            echo "No changes to commit"
+          else
+            git add README.md
+            git commit -m "Update contributors list"
+            git push
+            echo "Changes pushed successfully"
+          fi
